@@ -1,1 +1,30 @@
-
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: for z in *.zip; do unzip -o "$z"; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - run: gradle assembleDebug --no-daemon
+        working-directory: PercentCalc
+      - run: cp PercentCalc/app/build/outputs/apk/debug/app-debug.apk Calculator.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Calculator-APK
+          path: ماشین-حساب-همه-کاره.apk
+      - run: gh release create "v${{ github.run_number }}" Calculator.apk --title "Calculator ${{ github.run_number }}" --notes "APK"
+        env:
+          GH_TOKEN: ${{ github.token }}
